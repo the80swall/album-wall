@@ -403,7 +403,9 @@ let RATIO = 0;
 const saveView = () => { try { localStorage.setItem(VKEY, JSON.stringify(VIEW)); } catch (e) {} };
 function fits() {
   const avW = $("stageScroll").clientWidth - $("rulerSide").offsetWidth - 36;
-  const avH = innerHeight - $("wallBar").offsetHeight - $("rulerTop").offsetHeight - 46;
+  // "Fit screen": the whole wall shows below the header without scrolling (at least 60% of the window tall)
+  const top = $("wall").getBoundingClientRect().top + scrollY;
+  const avH = Math.max(innerHeight * .6, innerHeight - top - 28);
   return { screen: Math.max(150, Math.min(avW, avH * RATIO)), width: Math.max(150, avW) };
 }
 function sizeWall() {
