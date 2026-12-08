@@ -131,23 +131,63 @@ footer .panel{padding:12px 18px}
   .qt{break-inside:avoid}
   @page{margin:.4in}
 }
+/* wide view: compact header, full-width wall, zoom */
+.band{max-width:none;padding-left:max(2vw,12px);padding-right:max(2vw,12px)}
+/* calm page, stripes only in the top banner */
+body{background:#111215}
+body::before{display:none}
+header.banner{background:#7a0000 url(stripes.svg) center/cover no-repeat;padding-top:10px;padding-bottom:10px;border-bottom:3px solid #e10600}
+main>.panel,footer .panel{background:#17181b;border-color:#26282d;box-shadow:none}
+.hero.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 18px}
+.hero.top h1{font-size:clamp(26px,3.2vw,40px)}
+.hero.top .mode{margin:0}
+.hero.top .dims{flex-basis:100%;margin:0;font-size:14px;gap:2px 18px}
+.hero.top .lede{flex-basis:100%;margin:0;font-size:13px}
+main>.panel{padding:clamp(10px,1.4vw,18px)}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding-top:12px;padding-bottom:4px}
+header.top h1{font-size:clamp(26px,3.2vw,40px)}
+header.top .mode{margin:0}
+header.top .dims{flex-basis:100%;margin:0;font-size:14px;gap:2px 18px}
+header.top .lede{flex-basis:100%;margin:0;font-size:13px}
+main.layout{padding-top:8px;gap:20px}
+#wallBar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%;padding:6px 0;margin-bottom:4px;background:#17181b}
+#wallBar #status{margin:0;text-align:left;flex:1 1 220px}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.sm.on{border-color:var(--gold);color:var(--gold)}
+.zoom{display:flex;align-items:center;gap:6px}
+.zoom input{width:150px;min-height:0;padding:0;border:0;background:none;accent-color:var(--gold)}
+.zoom output{font-size:13px;color:var(--mute);min-width:44px}
+#stageScroll{width:100%;overflow:auto;padding:4px 0 10px}
+#stageInner{width:max-content;margin:0 auto;display:flex;flex-direction:column}
+#stageInner #stageRow{width:auto}
+@media(min-width:901px){.layout.wide{grid-template-columns:minmax(0,1fr)}.layout.wide>.side{display:none}}
+@media(max-width:900px){#panelBtn{display:none}}
+@media print{#wallBar{display:none!important}#stageInner{width:auto}#wall{flex:1;width:auto!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="band" style="padding-bottom:6px"><div class="hero">
+<header class="band banner"><div class="hero top">
   <h1 id="title">The Mattson Album Wall Builder</h1>
-  <p class="lede">Plan the album wall. Search an album, tap it to put it on a shelf. Albums run in release order, left to right and top shelf to bottom, until you drag one somewhere else. The wall is drawn to scale.</p>
-  <div class="dims" id="dims"></div>
   <span class="mode" id="mode">View only</span>
+  <div class="dims" id="dims"></div>
+  <p class="lede">Search an album and tap it to put it on a shelf. Albums go in release order until you drag one somewhere else. Drawn to scale.</p>
 </div></header>
 
 <main class="band layout" id="main">
   <section class="panel">
     <div id="stageWrap">
+      <div id="wallBar">
+        <button class="btn sm" id="panelBtn" type="button" aria-controls="side">Hide panel</button>
+        <p id="status">Loading the wall…</p>
+        <div class="zoom"><button class="btn sm" id="zOut" type="button" aria-label="Zoom out">−</button><input id="zoom" type="range" min="50" max="400" step="5" value="100" aria-label="Wall size"><button class="btn sm" id="zIn" type="button" aria-label="Zoom in">+</button><output id="zPct">100%</output></div>
+        <button class="btn sm" id="fitBtn" type="button">Fit screen</button>
+        <button class="btn sm" id="fitWBtn" type="button">Fit width</button>
+      </div>
+      <div id="stageScroll"><div id="stageInner">
       <div id="rulerTop"></div>
       <div id="stageRow"><div id="rulerSide"></div><div id="wall"></div></div>
-      <p id="status">Loading the wall…</p>
+      </div></div>
       <div class="tools" id="tools" hidden>
         <button class="btn" id="autoBtn" type="button">Sort by release date</button>
         <button class="btn" id="printBtn" type="button" hidden>Print install plan</button>
@@ -186,7 +226,7 @@ footer .panel{padding:12px 18px}
     </div>
   </section>
 
-  <aside class="side">
+  <aside class="side" id="side">
     <div class="card" id="addCard" hidden>
       <h2>Add an album</h2>
       <input id="q" type="search" placeholder="Album or artist" autocomplete="off" aria-label="Search albums">
@@ -341,10 +381,55 @@ function arrange() {
   }
 }
 
-function tileInner(p) {
-  return p.art_url ? `<img src="${esc(art(p, 300))}" alt="${esc(p.title)} by ${esc(p.artist)} (${yr(p.release_date)})" loading="lazy" draggable="false">`
+function tileInner(p, px = 300) {
+  return p.art_url ? `<img src="${esc(art(p, px))}" alt="${esc(p.title)} by ${esc(p.artist)} (${yr(p.release_date)})" loading="lazy" draggable="false">`
     : `<span class="nm">${esc(p.title)}<br>${yr(p.release_date)}</span>`;
 }
+
+let IMGPX = 300;
+function sharpen(w) {
+  const px = w * GEO.S / W.wall_w * (devicePixelRatio || 1);
+  const want = px > 600 ? 1000 : px > 300 ? 600 : 300;
+  if (want <= IMGPX) return;
+  IMGPX = want;
+  $("wall").querySelectorAll("img").forEach(i => i.src = i.src.replace(/\/\d+x\d+bb\./, `/${want}x${want}bb.`));
+}
+
+// ---- wall view: fit to screen, zoom, hide the side panel ----
+const VKEY = "aw-view";
+const VIEW = { z: 1, mode: "screen", wide: false };
+try { Object.assign(VIEW, JSON.parse(localStorage.getItem(VKEY) || "{}")); } catch (e) {}
+let RATIO = 0;
+const saveView = () => { try { localStorage.setItem(VKEY, JSON.stringify(VIEW)); } catch (e) {} };
+function fits() {
+  const avW = $("stageScroll").clientWidth - $("rulerSide").offsetWidth - 36;
+  const avH = innerHeight - $("wallBar").offsetHeight - $("rulerTop").offsetHeight - 46;
+  return { screen: Math.max(150, Math.min(avW, avH * RATIO)), width: Math.max(150, avW) };
+}
+function sizeWall() {
+  if (!RATIO || !W) return;
+  const f = fits();
+  if (VIEW.mode === "width") VIEW.z = f.width / f.screen;
+  const w = Math.round(f.screen * VIEW.z);
+  $("wall").style.width = w + "px";
+  $("zoom").value = Math.round(VIEW.z * 100); $("zPct").textContent = Math.round(VIEW.z * 100) + "%";
+  $("fitBtn").classList.toggle("on", VIEW.mode === "screen" && Math.abs(VIEW.z - 1) < .01);
+  $("fitWBtn").classList.toggle("on", VIEW.mode === "width");
+  sharpen(w);
+}
+function setZoom(z) { VIEW.mode = "screen"; VIEW.z = Math.min(4, Math.max(.5, z)); sizeWall(); saveView(); }
+$("zoom").addEventListener("input", e => setZoom(e.target.value / 100));
+$("zOut").addEventListener("click", () => setZoom(VIEW.z / 1.25));
+$("zIn").addEventListener("click", () => setZoom(VIEW.z * 1.25));
+$("fitBtn").addEventListener("click", () => setZoom(1));
+$("fitWBtn").addEventListener("click", () => { VIEW.mode = "width"; sizeWall(); saveView(); });
+function setWide(on) {
+  VIEW.wide = on; $("main").classList.toggle("wide", on);
+  $("panelBtn").textContent = on ? "Show panel" : "Hide panel"; $("panelBtn").setAttribute("aria-expanded", String(!on));
+}
+$("panelBtn").addEventListener("click", () => { setWide(!VIEW.wide); saveView(); sizeWall(); });
+setWide(VIEW.wide);
+let rzT; addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(sizeWall, 80); });
 
 function draw(highlight) {
   const g = GEO, ww = W.wall_w, wh = W.wall_h;
@@ -353,7 +438,7 @@ function draw(highlight) {
   $("rulerTop").textContent = "Wall " + inch(ww); $("rulerSide").textContent = "Wall " + inch(wh);
   const wall = $("wall");
   wall.style.aspectRatio = `${ww} / ${wh}`;
-  wall.style.width = `min(calc(100% - 50px), calc(80vh * ${ww / wh}))`;
+  RATIO = ww / wh; sizeWall();
   wall.classList.toggle("editing", EDIT);
   $("deck").classList.toggle("editing", EDIT);
   const pct = (v, of) => v / of * 100 + "%";
@@ -363,7 +448,7 @@ function draw(highlight) {
   for (let i = 0; i < N(); i++) {
     const s = g.slot(i), p = slots[i];
     const st = `left:${pct(s.x, ww)};top:${pct(s.y, wh)};width:${pct(g.S, ww)};height:${pct(g.S, wh)}`;
-    h += p ? `<div class="t filled${highlight === p.id ? " new" : ""}" data-slot="${i}" data-pid="${p.id}" style="${st}" title="${esc(p.title)}, ${esc(p.artist)} (${yr(p.release_date)})">${tileInner(p)}</div>`
+    h += p ? `<div class="t filled${highlight === p.id ? " new" : ""}" data-slot="${i}" data-pid="${p.id}" style="${st}" title="${esc(p.title)}, ${esc(p.artist)} (${yr(p.release_date)})">${tileInner(p, IMGPX)}</div>`
       : `<div class="t empty" data-slot="${i}" style="${st}"><span class="num">${i + 1}</span></div>`;
   }
   wall.innerHTML = h;
