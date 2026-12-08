@@ -150,8 +150,8 @@ footer .panel{padding:12px 18px}
       <p id="status">Loading the wall…</p>
       <div class="tools" id="tools" hidden>
         <button class="btn" id="autoBtn" type="button">Sort by release date</button>
-        <button class="btn" id="printBtn" type="button">Print install plan</button>
-        <button class="btn" id="printTagsBtn2" type="button">Print QR tags</button>
+        <button class="btn" id="printBtn" type="button" hidden>Print install plan</button>
+        <button class="btn" id="printTagsBtn2" type="button" hidden>Print QR tags</button>
       </div>
       <p class="cap" id="cap"></p>
     </div>
@@ -160,7 +160,7 @@ footer .panel{padding:12px 18px}
       <p class="small" style="margin:-6px 0 10px">Albums that don't have a spot yet. Drag one onto the wall, or drag a wall album here to take it down.</p>
       <div id="deck"><span id="deckEmpty">Nothing waiting. Every album has a spot.</span></div>
     </div>
-    <div style="margin-top:30px" id="planBand">
+    <div style="margin-top:30px" id="planBand" hidden>
       <h2>Install plan</h2>
       <p class="small" style="margin:-6px 0 10px" id="planNote"></p>
       <h3 class="sub">Shelves</h3>
@@ -168,7 +168,7 @@ footer .panel{padding:12px 18px}
       <h3 class="sub">Albums</h3>
       <div style="overflow-x:auto"><table id="plan"></table></div>
     </div>
-    <div style="margin-top:30px" id="tagBand">
+    <div style="margin-top:30px" id="tagBand" hidden>
       <h2>QR tags</h2>
       <p class="small" style="margin:-6px 0 10px">One tag per album, in wall order. Scan with the phone camera and the album opens in Spotify. <span id="tagNote"></span></p>
       <div class="row" style="margin-bottom:12px">
@@ -279,6 +279,7 @@ if (params.get("k")) {
 }
 try { $("who").value = localStorage.getItem("aw-who") || ""; } catch (e) {}
 let EDIT = false;
+const BUILD = params.get("cut") === "1"; // builder view (Nate): setup, install plan, QR tags, cutting
 
 let W = null, P = [], slots = [], deck = [];
 const NUMS = ["album_size","rows","segments","seg_len","seg_gap","gap","row_pitch","bottom_shelf","wall_w","wall_h"];
@@ -347,7 +348,7 @@ function tileInner(p) {
 
 function draw(highlight) {
   const g = GEO, ww = W.wall_w, wh = W.wall_h;
-  $("dims").innerHTML = `<span><b>${g.R} rows × ${g.n} segments</b> · ${g.per} albums per segment · <b>${g.total} albums</b></span><span>Albums <b>${ft(g.S)}</b> square, ${ft(g.g)} apart</span><span>Segments <b>${ft(g.L)}</b> long, ${ft(g.G)} apart, span ${inch(g.span)}</span><span>Wall <b>${inch(ww)}</b> × <b>${inch(wh)}</b></span>` +
+  $("dims").innerHTML = !BUILD ? `<span><b>${g.total} albums</b> on ${g.R} rows of shelves</span>` + (P.length ? `<span>${Math.min(P.length, g.total)} picked so far</span>` : "") : `<span><b>${g.R} rows × ${g.n} segments</b> · ${g.per} albums per segment · <b>${g.total} albums</b></span><span>Albums <b>${ft(g.S)}</b> square, ${ft(g.g)} apart</span><span>Segments <b>${ft(g.L)}</b> long, ${ft(g.G)} apart, span ${inch(g.span)}</span><span>Wall <b>${inch(ww)}</b> × <b>${inch(wh)}</b></span>` +
     g.warn.map(t => `<span class="warn">${esc(t)}</span>`).join("");
   $("rulerTop").textContent = "Wall " + inch(ww); $("rulerSide").textContent = "Wall " + inch(wh);
   const wall = $("wall");
@@ -583,7 +584,7 @@ function drawYield() {
   $("yield").innerHTML = h + `</table><p class="small" style="margin:6px 0 0">Straight saw cuts with ${k} in kerf. Four across a ${ft(sw)} sheet needs pieces no bigger than ${(Math.floor((sw - 3 * k) / 4 * 1000) / 1000)} in, so even 12 in squares get 3 across unless the sheet runs a little oversize.</p>`;
 }
 ["kSW","kSH","kK"].forEach(id => $(id).addEventListener("input", drawYield));
-if (params.get("cut") === "1") $("cutCard").hidden = false;
+["cutCard", "planBand", "tagBand", "printBtn", "printTagsBtn2"].forEach(id => $(id).hidden = !BUILD);
 
 // ---- share ----
 const base = location.origin + location.pathname + (SLUG !== "mattson" ? "?w=" + SLUG : "");
@@ -598,16 +599,16 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCard();
 function openCard(pid) {
   const p = findAlbum(pid); if (!p) return;
   $("sheet").hidden = false; document.body.style.overflow = "hidden";
-  const si = slots.indexOf(p), where = si >= 0 ? (() => { const s = GEO.slot(si); return `Spot ${si + 1}: row ${s.r + 1}, segment ${s.j + 1}, position ${s.k + 1} (left edge ${ft(s.x)} from the wall's left, ledge at ${ft(s.h)})`; })() : "Overflow shelf";
+  const si = slots.indexOf(p), where = si >= 0 ? (() => { const s = GEO.slot(si); return `Spot ${si + 1}: row ${s.r + 1}, shelf ${s.j + 1}, position ${s.k + 1}` + (BUILD ? ` (left edge ${ft(s.x)} from the wall's left, ledge at ${ft(s.h)})` : ""); })() : "Overflow shelf";
   const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
   $("sheetBody").innerHTML = `<div class="sg">${p.art_url ? `<img src="${esc(art(p, 600))}" alt="${esc(p.title)} cover">` : "<div></div>"}<div>
     <h3>${esc(p.title)} <span style="color:var(--mute)">${yr(p.release_date)}</span></h3>
     <p class="by">${esc(p.artist)}</p>
-    <dl>${row("On the wall", esc(where))}${row("Added by", esc(p.added_by || ""))}${row("Released", esc(p.release_date || ""))}${row("Spotify", p.spotify_url ? "Exact album link" : "Search link (no exact album link yet)")}</dl>
+    <dl>${row("On the wall", esc(where))}${row("Added by", esc(p.added_by || ""))}${row("Released", esc(p.release_date || ""))}${BUILD ? row("Spotify", p.spotify_url ? "Exact album link" : "Search link (no exact album link yet)") : ""}</dl>
     <div class="row"><a class="btn spot" href="${esc(spotUrl(p))}" target="_blank" rel="noopener">Open in Spotify</a>
     ${p.art_url ? `<a class="btn" href="${esc(art(p, 3000))}" target="_blank" rel="noopener">Full-size art</a>` : ""}
     ${EDIT ? `<button class="btn del" id="rm" type="button">Remove</button>` : ""}</div>
-    ${EDIT ? `<div style="margin-top:16px"><label class="small">Spotify album link (in Spotify: Share, Copy link to album)</label>
+    ${EDIT && BUILD ? `<div style="margin-top:16px"><label class="small">Spotify album link (in Spotify: Share, Copy link to album)</label>
       <div class="edrow"><input id="eSpot" placeholder="https://open.spotify.com/album/…" value="${esc(p.spotify_url || "")}"><button class="btn" id="eFind" type="button">Find</button></div>
       <label class="small" style="display:block;margin-top:10px">Release date (iTunes sometimes lists a remaster or reissue date)</label>
       <div class="edrow"><input id="eDate" type="date" value="${esc(p.release_date || "")}"><button class="btn pri" id="eSave" type="button">Save</button></div>
@@ -618,6 +619,7 @@ function openCard(pid) {
     const b = $("rm"); if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Tap again to remove"; return; }
     try { await rpc("aw_remove", { p_id: p.id }); closeCard(); await load(); } catch (err) { b.textContent = err.message; }
   };
+  if (!BUILD) return;
   $("eFind").onclick = async () => {
     $("eMsg").textContent = "Looking up the exact album link…";
     const url = await findSpotify(p);
@@ -639,7 +641,8 @@ function openCard(pid) {
   }
   $("mode").textContent = EDIT ? "Edit mode" : "View only";
   $("mode").classList.toggle("edit", EDIT);
-  ["addCard", "setCard", "shareCard"].forEach(id => $(id).hidden = !EDIT);
+  ["addCard", "shareCard"].forEach(id => $(id).hidden = !EDIT);
+  $("setCard").hidden = !(EDIT && BUILD);
   await load();
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !drag) load(); });
 })();

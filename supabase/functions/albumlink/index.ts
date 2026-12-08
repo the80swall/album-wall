@@ -23,7 +23,8 @@ async function viaSpotify(title: string, artist: string) {
 }
 
 async function viaMusicBrainz(title: string, artist: string) {
-  const q = `releasegroup:"${title.replace(/"/g, "")}" AND artist:"${artist.replace(/"/g, "")}" AND primarytype:album`;
+  const words = (x: string) => x.replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter((w) => !/^(and|the|&)$/i.test(w)).join(" ");
+  const q = `releasegroup:"${title.replace(/["\\]/g, "")}" AND artist:(${words(artist)}) AND primarytype:album`;
   const s = await fetch("https://musicbrainz.org/ws/2/release-group?fmt=json&limit=3&query=" + encodeURIComponent(q), { headers: UA });
   if (!s.ok) return null;
   const groups = ((await s.json())["release-groups"] ?? []).filter((g: any) => g.score >= 90).slice(0, 2);
