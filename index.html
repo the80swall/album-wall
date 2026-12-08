@@ -7,13 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#101114;--panel:#1a1c21;--ink:#f1efe9;--mute:#a7a8ad;--line:#2e3138;--gold:#f6c14b;--red:#e5484d;--wall:#3b3f46;--ok:#8fd19e;--shelf:#8a6a45;--spot:#1ed760}
+:root{--bg:#120404;--panel:#141416;--ink:#f1efe9;--mute:#a7a8ad;--line:#2e3138;--gold:#ff5a4e;--red:#e5484d;--wall:#3b3f46;--ok:#8fd19e;--shelf:#8a6a45;--spot:#1ed760}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:#7a0000 url(stripes.svg) center/cover no-repeat}
+.panel{background:rgba(14,14,16,.92);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:clamp(14px,2.5vw,26px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.hero{display:inline-block;max-width:100%;background:rgba(8,8,9,.88);border-radius:16px;padding:clamp(14px,2.5vw,24px) clamp(16px,3vw,30px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
 a{color:var(--gold)}
 .band{max-width:1280px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px)}
-h1{font:400 clamp(40px,7vw,68px)/.95 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;margin:0;color:var(--gold)}
+h1{font:400 clamp(40px,7vw,68px)/.95 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;margin:0;color:#fff;text-shadow:3px 3px 0 #e10600}
 h2{font:400 30px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;margin:0 0 12px;color:var(--gold)}
 h3.sub{font:600 15px Inter,sans-serif;margin:18px 0 8px;color:var(--ink)}
 .lede{color:var(--mute);margin:8px 0 0;max-width:72ch}
@@ -21,11 +24,12 @@ h3.sub{font:600 15px Inter,sans-serif;margin:18px 0 8px;color:var(--ink)}
 .dims b{color:var(--gold);font-weight:600}
 .warn{color:#ffb86b}
 .mode{display:inline-block;margin-top:12px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:#2a2d33;color:var(--mute)}
-.mode.edit{background:#3a2f12;color:var(--gold)}
+.mode.edit{background:#3a0d0a;color:#ff8a80}
 button{font:600 15px Inter,sans-serif;cursor:pointer}
 .btn{min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:#23262c;color:var(--ink);display:inline-flex;align-items:center;text-decoration:none}
 .btn:hover{background:#2c3038}
-.btn.pri{background:var(--gold);color:#1b1404;border-color:var(--gold)}
+.btn.pri{background:#e10600;color:#fff;border-color:#e10600}
+.btn.pri:hover{background:#ff1f14}
 .btn.spot{background:var(--spot);color:#06210f;border-color:var(--spot)}
 .btn:disabled{opacity:.5;cursor:default}
 input,select{font:16px Inter,sans-serif;color:var(--ink);background:#0c0d10;border:1px solid var(--line);border-radius:9px;min-height:44px;padding:8px 12px}
@@ -102,16 +106,20 @@ td.n{color:var(--mute)}
 .sx{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:28px}
 .sg{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px}
 .sg img{width:100%;border-radius:3px;display:block}
-.sg h3{font:400 30px/1 "Bebas Neue",Impact,sans-serif;color:var(--gold);margin:0 40px 2px 0;letter-spacing:.02em}
+.sg h3{font:400 30px/1 "Bebas Neue",Impact,sans-serif;color:#fff;margin:0 40px 2px 0;letter-spacing:.02em}
 .sg .by{margin:0;color:var(--ink);font-weight:600}
 .sg dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:10px 0 14px;font-size:14px}
 .sg dt{color:var(--mute)}.sg dd{margin:0;overflow-wrap:anywhere}
 .btn.del{border-color:#5a2426;color:#ff9a9a}
 .edrow{display:flex;gap:8px;margin-top:8px}.edrow input{flex:1}
 @media(max-width:560px){.sg{grid-template-columns:1fr}.sg img{max-width:240px}.sg dl{grid-template-columns:1fr;gap:0}.sg dt{margin-top:6px}}
-footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+footer{color:var(--mute);font-size:13px}
+footer .panel{padding:12px 18px}
 @media print{
   body{background:#fff;color:#000}
+  body::before{display:none}
+  .panel,.hero{background:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+  h1{color:#000;text-shadow:none}
   .side,.tools,#deckBand,header .mode,footer,#status,#tagBand,#sheet{display:none!important}
   .layout{grid-template-columns:1fr}th,td{border-color:#ccc}h1,h2{color:#000}
   #wall{box-shadow:none;border:1px solid #999}
@@ -127,15 +135,15 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
-<header class="band" style="padding-bottom:6px">
+<header class="band" style="padding-bottom:6px"><div class="hero">
   <h1 id="title">The Mattson Album Wall Builder</h1>
   <p class="lede">Plan the album wall. Search an album, tap it to put it on a shelf. Albums run in release order, left to right and top shelf to bottom, until you drag one somewhere else. The wall is drawn to scale.</p>
   <div class="dims" id="dims"></div>
   <span class="mode" id="mode">View only</span>
-</header>
+</div></header>
 
 <main class="band layout" id="main">
-  <section>
+  <section class="panel">
     <div id="stageWrap">
       <div id="rulerTop"></div>
       <div id="stageRow"><div id="rulerSide"></div><div id="wall"></div></div>
@@ -243,7 +251,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 
 <div id="sheet" hidden><div class="scard" role="dialog" aria-modal="true" aria-label="Album details"><button class="sx" type="button" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 
-<footer class="band">Album art and release dates from Apple's iTunes Search API. Exact Spotify links found through song.link. Not affiliated with Apple or Spotify.</footer>
+<footer class="band"><div class="panel">Album art and release dates from Apple's iTunes Search API. Some exact Spotify links found through MusicBrainz. Not affiliated with Apple or Spotify.</div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -418,9 +426,9 @@ async function rpc(fn, args) {
   if (error) throw new Error(error.message);
   return data;
 }
-async function findSpotify(itunes_id) {
+async function findSpotify(a) {
   try {
-    const { data, error } = await sb.functions.invoke("albumlink", { body: { itunes_id } });
+    const { data, error } = await sb.functions.invoke("albumlink", { body: { title: a.title, artist: a.artist } });
     return !error && data && data.spotify_url ? data.spotify_url : null;
   } catch (e) { return null; }
 }
@@ -458,7 +466,7 @@ $("res").addEventListener("click", async e => {
     $("msg").className = "ok"; $("msg").textContent = m.title + (onDeck ? " is on the overflow shelf. The wall is full, so drag it up to swap something out." : " is on the wall.");
     b.querySelector("span").insertAdjacentHTML("beforeend", '<span class="tag">On the wall</span>');
     const el = document.querySelector(`.t[data-pid="${r.id}"]`); if (el && window.innerWidth < 900) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    findSpotify(m.itunes_id).then(async url => { if (url) { try { await rpc("aw_update", { p_id: r.id, p_spotify_url: url, p_release_date: null }); await load(); } catch (e) {} } });
+    findSpotify(m).then(async url => { if (url) { try { await rpc("aw_update", { p_id: r.id, p_spotify_url: url, p_release_date: null }); await load(); } catch (e) {} } });
   } catch (err) { b.disabled = false; $("msg").className = "err"; $("msg").textContent = err.message; }
 });
 
@@ -612,7 +620,7 @@ function openCard(pid) {
   };
   $("eFind").onclick = async () => {
     $("eMsg").textContent = "Looking up the exact album link…";
-    const url = await findSpotify(p.itunes_id);
+    const url = await findSpotify(p);
     if (url) { $("eSpot").value = url; $("eMsg").textContent = "Found it. Tap Save to keep it."; } else $("eMsg").textContent = "No exact match found. Paste the link from Spotify instead.";
   };
   $("eSave").onclick = async () => {

@@ -6,5 +6,5 @@ Live: https://the80swall.github.io/album-wall/
 
 - Static page, served by GitHub Pages from `main`.
 - Data: Supabase project `poster-wall`, tables `aw_walls` / `aw_albums` (separate from the 80s wall and Wade's poster wall). Schema in `supabase/schema.sql`.
-- Exact Spotify album links: edge function `albumlink` (source in `supabase/functions/albumlink`) asks song.link for the Spotify match of an iTunes album. No API keys. Falls back to a Spotify search link; any album's link can be pasted in by hand.
+- Exact Spotify album links: edge function `albumlink` (source in `supabase/functions/albumlink`) finds the Spotify album link: Spotify search if SPOTIFY_CLIENT_ID/SECRET secrets are set, otherwise MusicBrainz (no key, partial coverage). Falls back to a Spotify search link; any album's link can be pasted in by hand.
 - Edit access: the wall's edit link (`?k=...`). Without it the page is view-only. `?cut=1` shows sheet-cutting math.
