@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Mattson Album Wall Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101114;--panel:#1a1c21;--ink:#f1efe9;--mute:#a7a8ad;--line:#2e3138;--gold:#f6c14b;--red:#e5484d;--wall:#3b3f46;--ok:#8fd19e;--shelf:#8a6a45;--spot:#1ed760}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+a{color:var(--gold)}
+.band{max-width:1280px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px)}
+h1{font:400 clamp(40px,7vw,68px)/.95 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;margin:0;color:var(--gold)}
+h2{font:400 30px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;margin:0 0 12px;color:var(--gold)}
+h3.sub{font:600 15px Inter,sans-serif;margin:18px 0 8px;color:var(--ink)}
+.lede{color:var(--mute);margin:8px 0 0;max-width:72ch}
+.dims{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:15px}
+.dims b{color:var(--gold);font-weight:600}
+.warn{color:#ffb86b}
+.mode{display:inline-block;margin-top:12px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:#2a2d33;color:var(--mute)}
+.mode.edit{background:#3a2f12;color:var(--gold)}
+button{font:600 15px Inter,sans-serif;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:#23262c;color:var(--ink);display:inline-flex;align-items:center;text-decoration:none}
+.btn:hover{background:#2c3038}
+.btn.pri{background:var(--gold);color:#1b1404;border-color:var(--gold)}
+.btn.spot{background:var(--spot);color:#06210f;border-color:var(--spot)}
+.btn:disabled{opacity:.5;cursor:default}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:#0c0d10;border:1px solid var(--line);border-radius:9px;min-height:44px;padding:8px 12px}
+input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:28px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.side{position:sticky;top:12px;display:flex;flex-direction:column;gap:16px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:900px){.side{position:static;order:-1;max-height:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+#q{width:100%}
+#res{margin-top:8px;display:flex;flex-direction:column;max-height:440px;overflow:auto}
+#res button{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:8px 4px;min-height:60px;font-weight:400}
+#res button:hover{background:#23262c}
+#res button[disabled]{opacity:.55;cursor:default}
+#res img,#res .noimg{width:48px;height:48px;object-fit:cover;border-radius:2px;background:#333;flex:none}
+#res .ar,#res .yr{color:var(--mute)}
+#res .tag{color:var(--ok);font-size:13px;margin-left:6px}
+.small{font-size:13px;color:var(--mute)}
+#msg{min-height:1.4em;margin-top:8px;font-size:14px}
+#msg.err{color:#ff8f8f}#msg.ok{color:var(--ok)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.set label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.set input,.set select{width:96px}
+/* wall */
+#stageWrap{display:flex;flex-direction:column;align-items:center}
+#rulerTop{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;margin-bottom:6px;width:100%}
+#rulerTop::before,#rulerTop::after{content:"";flex:1;border-top:1px solid #555}
+#stageRow{display:flex;align-items:stretch;gap:8px;width:100%;justify-content:center}
+#rulerSide{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+#rulerSide::before,#rulerSide::after{content:"";flex:1;border-left:1px solid #555}
+#wall{position:relative;background:var(--wall);border-radius:3px;box-shadow:0 0 0 10px var(--wall),0 14px 40px rgba(0,0,0,.6);margin:10px;overflow:hidden}
+#wall .floor{position:absolute;left:0;right:0;bottom:0;height:3%;background:#2a2219}
+.shelf{position:absolute;background:var(--shelf);border-radius:1px;box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.t{position:absolute;border-radius:1px;overflow:hidden;background:#24272d;box-shadow:0 2px 6px rgba(0,0,0,.55);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.t img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.t .nm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:3px;font:600 11px/1.15 Inter,sans-serif;color:#ddd}
+.t.empty{background:transparent;box-shadow:none;border:1.5px dashed rgba(255,255,255,.22)}
+.t .num{position:absolute;left:3px;top:2px;font-size:10px;color:rgba(255,255,255,.35)}
+.t.filled{cursor:pointer}
+.editing .t.filled,#deck.editing .t.filled{touch-action:none;cursor:grab}
+.t.drop{outline:3px solid var(--gold);outline-offset:1px}
+.t.src{opacity:.25}
+.t.new{animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(1.25);box-shadow:0 0 0 4px var(--gold)}to{transform:none}}
+#ghost{position:fixed;z-index:60;pointer-events:none;border-radius:2px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.7);transform:translate(-50%,-50%) rotate(-3deg);opacity:.92}
+#ghost img{width:100%;height:100%;object-fit:cover;display:block}
+.cap{color:var(--mute);font-size:13px;text-align:center;margin-top:16px;max-width:60ch}
+.tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+#status{color:var(--mute);text-align:center;font-size:14px;min-height:1.4em;margin-top:8px}
+/* overflow shelf */
+#deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;min-height:110px;border:1.5px dashed var(--line);border-radius:12px;padding:10px}
+#deck.drop{border-color:var(--gold)}
+#deck .t{position:relative;aspect-ratio:1}
+#deckEmpty{color:var(--mute);font-size:14px;grid-column:1/-1;align-self:center;text-align:center}
+/* plan */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600}
+td.n{color:var(--mute)}
+/* tags */
+#tagSheet{display:flex;flex-wrap:wrap;gap:0;background:#fff;color:#111;padding:12px;border-radius:8px}
+.qt{display:flex;align-items:center;gap:.12in;border:1px dashed #bbb;padding:.1in .14in;overflow:hidden;background:#fff;color:#111}
+.qt svg{flex:none;display:block}
+.qt .tx{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.qt .tt{font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.qt .ta{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qt .ty{color:#555}
+.qt .ts{color:#1a9e4a;font-weight:600;margin-top:.04in}
+/* detail sheet */
+#sheet{position:fixed;inset:0;z-index:50;background:rgba(5,6,8,.75);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#sheet[hidden]{display:none}
+.scard{position:relative;width:100%;max-width:720px;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+@media(min-width:700px){#sheet{align-items:center}}
+.sx{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:28px}
+.sg{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px}
+.sg img{width:100%;border-radius:3px;display:block}
+.sg h3{font:400 30px/1 "Bebas Neue",Impact,sans-serif;color:var(--gold);margin:0 40px 2px 0;letter-spacing:.02em}
+.sg .by{margin:0;color:var(--ink);font-weight:600}
+.sg dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:10px 0 14px;font-size:14px}
+.sg dt{color:var(--mute)}.sg dd{margin:0;overflow-wrap:anywhere}
+.btn.del{border-color:#5a2426;color:#ff9a9a}
+.edrow{display:flex;gap:8px;margin-top:8px}.edrow input{flex:1}
+@media(max-width:560px){.sg{grid-template-columns:1fr}.sg img{max-width:240px}.sg dl{grid-template-columns:1fr;gap:0}.sg dt{margin-top:6px}}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+@media print{
+  body{background:#fff;color:#000}
+  .side,.tools,#deckBand,header .mode,footer,#status,#tagBand,#sheet{display:none!important}
+  .layout{grid-template-columns:1fr}th,td{border-color:#ccc}h1,h2{color:#000}
+  #wall{box-shadow:none;border:1px solid #999}
+  body.tags-print header,body.tags-print main>section>*:not(#tagBand),body.tags-print .side{display:none!important}
+  body.tags-print #tagBand{display:block!important}
+  body.tags-print #tagBand>*:not(#tagSheet){display:none!important}
+  body.tags-print .band{padding:0;max-width:none}
+  body.tags-print #tagSheet{padding:0;border-radius:0}
+  .qt{break-inside:avoid}
+  @page{margin:.4in}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:6px">
+  <h1 id="title">The Mattson Album Wall Builder</h1>
+  <p class="lede">Plan the album wall. Search an album, tap it to put it on a shelf. Albums run in release order, left to right and top shelf to bottom, until you drag one somewhere else. The wall is drawn to scale.</p>
+  <div class="dims" id="dims"></div>
+  <span class="mode" id="mode">View only</span>
+</header>
+
+<main class="band layout" id="main">
+  <section>
+    <div id="stageWrap">
+      <div id="rulerTop"></div>
+      <div id="stageRow"><div id="rulerSide"></div><div id="wall"></div></div>
+      <p id="status">Loading the wall…</p>
+      <div class="tools" id="tools" hidden>
+        <button class="btn" id="autoBtn" type="button">Sort by release date</button>
+        <button class="btn" id="printBtn" type="button">Print install plan</button>
+        <button class="btn" id="printTagsBtn2" type="button">Print QR tags</button>
+      </div>
+      <p class="cap" id="cap"></p>
+    </div>
+    <div id="deckBand" style="margin-top:26px">
+      <h2>Overflow shelf</h2>
+      <p class="small" style="margin:-6px 0 10px">Albums that don't have a spot yet. Drag one onto the wall, or drag a wall album here to take it down.</p>
+      <div id="deck"><span id="deckEmpty">Nothing waiting. Every album has a spot.</span></div>
+    </div>
+    <div style="margin-top:30px" id="planBand">
+      <h2>Install plan</h2>
+      <p class="small" style="margin:-6px 0 10px" id="planNote"></p>
+      <h3 class="sub">Shelves</h3>
+      <div style="overflow-x:auto"><table id="shelfPlan"></table></div>
+      <h3 class="sub">Albums</h3>
+      <div style="overflow-x:auto"><table id="plan"></table></div>
+    </div>
+    <div style="margin-top:30px" id="tagBand">
+      <h2>QR tags</h2>
+      <p class="small" style="margin:-6px 0 10px">One tag per album, in wall order. Scan with the phone camera and the album opens in Spotify. <span id="tagNote"></span></p>
+      <div class="row" style="margin-bottom:12px">
+        <label class="small" style="display:flex;flex-direction:column;gap:4px">Tag size
+          <select id="tagSize">
+            <option value="3.5x2">3½ × 2 in (business card)</option>
+            <option value="3x1.5">3 × 1½ in</option>
+            <option value="2.5x1.25">2½ × 1¼ in (shelf strip)</option>
+          </select></label>
+        <label class="small" style="display:flex;flex-direction:column;gap:4px">Which albums
+          <select id="tagWhich"><option value="wall">On the wall</option><option value="all">Wall and overflow</option></select></label>
+        <button class="btn pri" id="printTagsBtn" type="button">Print QR tags</button>
+      </div>
+      <div id="tagSheet"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card" id="addCard" hidden>
+      <h2>Add an album</h2>
+      <input id="q" type="search" placeholder="Album or artist" autocomplete="off" aria-label="Search albums">
+      <div id="res"></div>
+      <div id="msg" role="status"></div>
+      <label class="small" style="display:block;margin-top:6px">Your name (optional, shows who added it)<br>
+        <input id="who" maxlength="30" style="width:100%;margin-top:4px" placeholder="Wade"></label>
+    </div>
+    <div class="card set" id="setCard" hidden>
+      <h2>Wall setup</h2>
+      <div class="row">
+        <label>Album size
+          <select id="sSize" style="width:150px">
+            <option value="12">12 in</option>
+            <option value="12.375">12⅜ in</option>
+            <option value="12.5">12½ in</option>
+            <option value="custom">Custom…</option>
+          </select></label>
+        <label id="customWrap" hidden>Size (in)<input id="sCustom" type="number" min="4" max="30" step="0.125"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>Wall W (in)<input id="sWW" type="number" min="12" max="1200" step="0.25"></label>
+        <label>Wall H (in)<input id="sWH" type="number" min="12" max="600" step="0.25"></label>
+      </div>
+      <h3 class="sub">Shelf rows</h3>
+      <div class="row">
+        <label>Rows<input id="sRows" type="number" min="1" max="10"></label>
+        <label>Row spacing (in)<input id="sPitch" type="number" min="4" max="60" step="0.25" title="Ledge to ledge"></label>
+        <label>Bottom shelf (in)<input id="sBottom" type="number" min="0" max="120" step="0.25" title="Floor to top of the bottom ledge"></label>
+      </div>
+      <h3 class="sub">Shelf segments per row</h3>
+      <div class="row">
+        <label>Segments<input id="sSegs" type="number" min="1" max="12"></label>
+        <label>Length (in)<input id="sSegLen" type="number" min="6" max="600" step="0.25"></label>
+        <label>Gap between (in)<input id="sSegGap" type="number" min="0" max="120" step="0.25"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>Album gap (in)<select id="sGap"><option>0</option><option>0.25</option><option>0.375</option><option>0.5</option><option>0.75</option><option>1</option><option>1.5</option><option>2</option></select></label>
+        <button class="btn" id="fillBtn" type="button" title="Set segment length so the segments span the wall with 2 in margins">Stretch to fill wall</button>
+      </div>
+      <p class="small" id="preview" style="margin:10px 0 0;color:var(--ink)"></p>
+      <button class="btn pri" id="saveSet" type="button" style="margin-top:12px">Save setup</button>
+      <p class="small" id="setMsg" style="margin:8px 0 0"></p>
+    </div>
+    <div class="card set" id="cutCard" hidden>
+      <h2>Cutting</h2>
+      <div class="row">
+        <label>Sheet W (in)<input id="kSW" type="number" min="6" max="120" step="0.25" value="48"></label>
+        <label>Sheet H (in)<input id="kSH" type="number" min="6" max="120" step="0.25" value="48"></label>
+        <label>Kerf (in)<input id="kK" type="number" min="0" max="0.5" step="0.01" value="0.09"></label>
+      </div>
+      <div id="yield" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="shareCard" hidden>
+      <h2>Share</h2>
+      <p class="small" style="margin-top:-4px">Anyone with the edit link can add, move and remove albums. Send the view link to people who should just look.</p>
+      <div class="row"><button class="btn" id="cpEdit" type="button">Copy edit link</button><button class="btn" id="cpView" type="button">Copy view link</button></div>
+      <p class="small" id="cpMsg" style="margin:8px 0 0;overflow-wrap:anywhere"></p>
+    </div>
+  </aside>
+</main>
+
+<div id="sheet" hidden><div class="scard" role="dialog" aria-modal="true" aria-label="Album details"><button class="sx" type="button" aria-label="Close">×</button><div id="sheetBody"></div></div></div>
+
+<footer class="band">Album art and release dates from Apple's iTunes Search API. Exact Spotify links found through song.link. Not affiliated with Apple or Spotify.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+{
+const SUPABASE_URL = "https://ljklcxznfiqctyrofwji.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxqa2xjeHpuZmlxY3R5cm9md2ppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMjkyMTgsImV4cCI6MjExMTkwNTIxOH0.GrkChEVX14uU_LF9Aj3pgmnwI9h0toXC7jczJyd853s";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const yr = d => d ? String(d).slice(0, 4) : "";
+const art = (p, px) => p.art_url ? p.art_url.replace(/\/\d+x\d+bb\./, `/${px}x${px}bb.`) : "";
+
+// ---- who am I: ?w=slug&k=editkey ----
+const params = new URLSearchParams(location.search);
+const SLUG = (params.get("w") || "mattson").toLowerCase().replace(/[^a-z0-9-]/g, "");
+const KEYSTORE = "aw-key-" + SLUG;
+let KEY = null;
+try { KEY = localStorage.getItem(KEYSTORE); } catch (e) {}
+if (params.get("k")) {
+  KEY = params.get("k");
+  try { localStorage.setItem(KEYSTORE, KEY); } catch (e) {}
+  params.delete("k");
+  history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : ""));
+}
+try { $("who").value = localStorage.getItem("aw-who") || ""; } catch (e) {}
+let EDIT = false;
+
+let W = null, P = [], slots = [], deck = [];
+const NUMS = ["album_size","rows","segments","seg_len","seg_gap","gap","row_pitch","bottom_shelf","wall_w","wall_h"];
+const inch = n => {
+  const neg = n < 0; n = Math.abs(n);
+  const v = Math.round(n * 8) / 8, ft = Math.floor(v / 12), r = v - ft * 12;
+  const frac = r => { const w = Math.floor(r), f = r - w; const m = {0:"",0.125:"⅛",0.25:"¼",0.375:"⅜",0.5:"½",0.625:"⅝",0.75:"¾",0.875:"⅞"}[f] ?? ""; return (w || !m ? w : "") + m; };
+  return (neg ? "-" : "") + frac(v) + " in" + (ft ? ` (${ft} ft${r ? " " + frac(r) + " in" : ""})` : "");
+};
+const ft = n => inch(n).replace(/ \(.*/, "");
+
+// ---- geometry: rows of shelf segments, albums centered on each segment ----
+function geo(c) {
+  const S = +c.album_size, g = +c.gap, n = +c.segments, L = +c.seg_len, G = +c.seg_gap, R = +c.rows;
+  const per = L >= S ? Math.floor((L + g) / (S + g)) : 0;
+  const block = per ? per * S + (per - 1) * g : 0;
+  const span = n * L + (n - 1) * G;
+  const mx = (c.wall_w - span) / 2;
+  const segX = j => mx + j * (L + G);
+  const ledge = r => +c.bottom_shelf + (R - 1 - r) * c.row_pitch; // r=0 is the top row
+  const perRow = n * per, total = R * perRow;
+  const slot = i => {
+    const r = Math.floor(i / perRow), j = Math.floor((i % perRow) / per), k = i % per;
+    const x = segX(j) + (L - block) / 2 + k * (S + g);
+    return { r, j, k, x, cx: x + S / 2, h: ledge(r), y: c.wall_h - ledge(r) - S };
+  };
+  const topEdge = ledge(0) + S;
+  const warn = [];
+  if (span > c.wall_w) warn.push(`Shelves are ${ft(span - c.wall_w)} wider than the wall`);
+  if (topEdge > c.wall_h) warn.push(`Top row runs ${ft(topEdge - c.wall_h)} past the ceiling`);
+  if (R > 1 && c.row_pitch < S + 1) warn.push(`Row spacing leaves ${ft(c.row_pitch - S)} above each album, the ledge needs room`);
+  if (!per) warn.push("Segments are shorter than one album");
+  return { S, g, n, L, G, R, per, block, span, mx, segX, ledge, perRow, total, slot, topEdge, slack: L - block, warn };
+}
+let GEO = null;
+const N = () => GEO.total;
+const byDate = (a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999") || a.title.localeCompare(b.title);
+const spotUrl = p => p.spotify_url || "https://open.spotify.com/search/" + encodeURIComponent(`${p.title} ${p.artist || ""}`.trim());
+
+async function load(highlight) {
+  const w = await sb.from("aw_walls").select("id,slug,name," + NUMS.join(",") + ",auto_sort").eq("slug", SLUG).maybeSingle();
+  if (w.error || !w.data) { $("status").textContent = "Couldn't find this wall. Check the link."; return; }
+  W = w.data; NUMS.forEach(k => W[k] = +W[k]);
+  GEO = geo(W);
+  const p = await sb.from("aw_albums").select("*").eq("wall_id", W.id);
+  if (p.error) { $("status").textContent = "Couldn't load the albums. Try refreshing."; return; }
+  P = p.data;
+  arrange();
+  draw(highlight);
+}
+
+function arrange() {
+  slots = new Array(N()).fill(null); deck = [];
+  if (W.auto_sort) {
+    [...P].sort(byDate).forEach((p, i) => i < N() ? slots[i] = p : deck.push(p));
+  } else {
+    P.forEach(p => (p.pos != null && p.pos < N() && !slots[p.pos]) ? slots[p.pos] = p : deck.push(p));
+    deck.sort(byDate);
+  }
+}
+
+function tileInner(p) {
+  return p.art_url ? `<img src="${esc(art(p, 300))}" alt="${esc(p.title)} by ${esc(p.artist)} (${yr(p.release_date)})" loading="lazy" draggable="false">`
+    : `<span class="nm">${esc(p.title)}<br>${yr(p.release_date)}</span>`;
+}
+
+function draw(highlight) {
+  const g = GEO, ww = W.wall_w, wh = W.wall_h;
+  $("dims").innerHTML = `<span><b>${g.R} rows × ${g.n} segments</b> · ${g.per} albums per segment · <b>${g.total} albums</b></span><span>Albums <b>${ft(g.S)}</b> square, ${ft(g.g)} apart</span><span>Segments <b>${ft(g.L)}</b> long, ${ft(g.G)} apart, span ${inch(g.span)}</span><span>Wall <b>${inch(ww)}</b> × <b>${inch(wh)}</b></span>` +
+    g.warn.map(t => `<span class="warn">${esc(t)}</span>`).join("");
+  $("rulerTop").textContent = "Wall " + inch(ww); $("rulerSide").textContent = "Wall " + inch(wh);
+  const wall = $("wall");
+  wall.style.aspectRatio = `${ww} / ${wh}`;
+  wall.style.width = `min(calc(100% - 50px), calc(80vh * ${ww / wh}))`;
+  wall.classList.toggle("editing", EDIT);
+  $("deck").classList.toggle("editing", EDIT);
+  const pct = (v, of) => v / of * 100 + "%";
+  let h = `<div class="floor" style="height:${pct(1.5, wh)}"></div>`;
+  for (let r = 0; r < g.R; r++) for (let j = 0; j < g.n; j++)
+    h += `<div class="shelf" style="left:${pct(g.segX(j), ww)};width:${pct(g.L, ww)};top:${pct(wh - g.ledge(r), wh)};height:${pct(1.25, wh)}"></div>`;
+  for (let i = 0; i < N(); i++) {
+    const s = g.slot(i), p = slots[i];
+    const st = `left:${pct(s.x, ww)};top:${pct(s.y, wh)};width:${pct(g.S, ww)};height:${pct(g.S, wh)}`;
+    h += p ? `<div class="t filled${highlight === p.id ? " new" : ""}" data-slot="${i}" data-pid="${p.id}" style="${st}" title="${esc(p.title)}, ${esc(p.artist)} (${yr(p.release_date)})">${tileInner(p)}</div>`
+      : `<div class="t empty" data-slot="${i}" style="${st}"><span class="num">${i + 1}</span></div>`;
+  }
+  wall.innerHTML = h;
+  $("deck").innerHTML = deck.length ? deck.map(p => `<div class="t filled" data-deck="1" data-pid="${p.id}" title="${esc(p.title)}, ${esc(p.artist)} (${yr(p.release_date)})">${tileInner(p)}</div>`).join("") : `<span id="deckEmpty">Nothing waiting. Every album has a spot.</span>`;
+  const filled = slots.filter(Boolean).length;
+  $("status").textContent = `${filled} of ${N()} spots filled` + (deck.length ? `, ${deck.length} on the overflow shelf` : "") + `. ` + (W.auto_sort ? "Sorted by release date." : "Custom order.");
+  $("cap").textContent = EDIT ? "Tap an album for details, its Spotify link, or to remove it. Drag an album onto another spot to swap them." : "Tap an album for details.";
+  $("tools").hidden = false;
+  $("autoBtn").hidden = !EDIT || W.auto_sort;
+  // settings
+  const sz = String(W.album_size);
+  $("sSize").value = [...$("sSize").options].some(o => o.value === sz) ? sz : "custom";
+  $("sCustom").value = W.album_size; $("customWrap").hidden = $("sSize").value !== "custom";
+  $("sWW").value = W.wall_w; $("sWH").value = W.wall_h; $("sRows").value = W.rows; $("sPitch").value = W.row_pitch; $("sBottom").value = W.bottom_shelf;
+  $("sSegs").value = W.segments; $("sSegLen").value = W.seg_len; $("sSegGap").value = W.seg_gap;
+  $("sGap").value = String(W.gap); if ($("sGap").value !== String(W.gap)) { $("sGap").add(new Option(W.gap)); $("sGap").value = String(W.gap); }
+  preview(); drawYield();
+  drawPlan(); drawTags();
+}
+
+function drawPlan() {
+  const g = GEO;
+  $("planNote").textContent = `Horizontal measurements are from the wall's left edge. Heights are from the floor to the top of each ledge, where the albums sit. Segments are centered on the wall with ${ft(g.mx)} on each end, and the albums are centered on each segment with ${ft(g.slack / 2)} of shelf showing at each end. Album spacing: ${ft(g.g)}.`;
+  let h = "<tr><th>Row</th><th>Ledge height</th><th>Segment</th><th>Left end</th><th>Right end</th></tr>";
+  for (let r = 0; r < g.R; r++) for (let j = 0; j < g.n; j++)
+    h += `<tr><td>${j ? "" : r + 1 + (r === 0 ? " (top)" : r === g.R - 1 ? " (bottom)" : "")}</td><td>${j ? "" : ft(g.ledge(r))}</td><td>${j + 1}</td><td>${ft(g.segX(j))}</td><td>${ft(g.segX(j) + g.L)}</td></tr>`;
+  $("shelfPlan").innerHTML = h;
+  h = "<tr><th>#</th><th>Row</th><th>Seg</th><th>Left edge</th><th>Center</th><th>Album</th><th>Artist</th><th>Year</th></tr>";
+  slots.forEach((p, i) => { const s = g.slot(i); h += `<tr><td class="n">${i + 1}</td><td>${s.r + 1}</td><td>${s.j + 1}</td><td>${ft(s.x)}</td><td>${ft(s.cx)}</td><td>${p ? esc(p.title) : '<span class="n">empty</span>'}</td><td>${p ? esc(p.artist) : ""}</td><td>${p ? yr(p.release_date) : ""}</td></tr>`; });
+  $("plan").innerHTML = h;
+}
+
+// ---- QR tags ----
+function qrSvg(text, px) {
+  if (typeof qrcode !== "function") return "";
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 2, size = n + m * 2;
+  let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" style="width:${px};height:${px}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+const cleanSpot = u => u.replace(/\?.*$/, "");
+function drawTags() {
+  const [tw, th] = $("tagSize").value.split("x").map(Number);
+  const list = $("tagWhich").value === "all" ? [...slots.filter(Boolean), ...deck] : slots.filter(Boolean);
+  const qs = (th - 0.2) + "in", fs = th >= 2 ? 1 : th >= 1.5 ? 0.85 : 0.72;
+  $("tagSheet").innerHTML = list.length ? list.map(p => `<div class="qt" style="width:${tw}in;height:${th}in;font-size:${11 * fs}pt">${qrSvg(cleanSpot(spotUrl(p)), qs)}<div class="tx"><span class="tt" style="font-size:${12.5 * fs}pt">${esc(p.title)}</span><span class="ta">${esc(p.artist)}</span><span class="ty">${yr(p.release_date)}</span><span class="ts" style="font-size:${8 * fs}pt">Scan to play on Spotify</span></div></div>`).join("")
+    : '<p style="color:#555;margin:0">Add some albums and their tags show up here.</p>';
+  const exact = list.filter(p => p.spotify_url).length;
+  $("tagNote").textContent = list.length ? `${exact} of ${list.length} tags link straight to the album; the rest open a Spotify search for it. Paste an album link in an album's details to fix one.` : "";
+}
+["tagSize", "tagWhich"].forEach(id => $(id).addEventListener("change", drawTags));
+function printTags() { document.body.classList.add("tags-print"); window.print(); }
+window.addEventListener("afterprint", () => document.body.classList.remove("tags-print"));
+$("printTagsBtn").addEventListener("click", printTags);
+$("printTagsBtn2").addEventListener("click", printTags);
+$("printBtn").addEventListener("click", () => { document.body.classList.remove("tags-print"); window.print(); });
+
+async function rpc(fn, args) {
+  const { data, error } = await sb.rpc(fn, { p_slug: SLUG, p_key: KEY, ...args });
+  if (error) throw new Error(error.message);
+  return data;
+}
+async function findSpotify(itunes_id) {
+  try {
+    const { data, error } = await sb.functions.invoke("albumlink", { body: { itunes_id } });
+    return !error && data && data.spotify_url ? data.spotify_url : null;
+  } catch (e) { return null; }
+}
+
+// ---- search & add (iTunes Search API) ----
+let timer = null, seq = 0, lastResults = [];
+$("q").addEventListener("input", () => {
+  clearTimeout(timer);
+  const term = $("q").value.trim();
+  if (term.length < 2) { $("res").innerHTML = ""; return; }
+  timer = setTimeout(async () => {
+    const mine = ++seq;
+    let data;
+    try {
+      const r = await fetch("https://itunes.apple.com/search?media=music&entity=album&limit=30&country=US&term=" + encodeURIComponent(term));
+      data = (await r.json()).results;
+    } catch (e) { data = null; }
+    if (mine !== seq) return;
+    if (!Array.isArray(data)) { $("res").innerHTML = '<p class="small">Search failed. Try again.</p>'; return; }
+    lastResults = data.filter(a => a.collectionId).map(a => ({ itunes_id: a.collectionId, title: a.collectionName, artist: a.artistName, release_date: (a.releaseDate || "").slice(0, 10), art_url: a.artworkUrl100 || "" }));
+    if (!lastResults.length) { $("res").innerHTML = '<p class="small">No matches.</p>'; return; }
+    const have = new Set(P.map(p => +p.itunes_id));
+    $("res").innerHTML = lastResults.map((m, k) => `<button type="button" data-k="${k}"${have.has(m.itunes_id) ? " disabled" : ""}>${m.art_url ? `<img src="${esc(art(m, 100))}" alt="">` : '<span class="noimg"></span>'}<span>${esc(m.title)} <span class="yr">${yr(m.release_date)}</span><br><span class="ar">${esc(m.artist)}</span>${have.has(m.itunes_id) ? '<span class="tag">On the wall</span>' : ""}</span></button>`).join("");
+  }, 300);
+});
+$("res").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-k]"); if (!b || b.disabled) return;
+  const m = lastResults[+b.dataset.k];
+  const who = $("who").value.trim(); try { localStorage.setItem("aw-who", who); } catch (e) {}
+  b.disabled = true; $("msg").className = ""; $("msg").textContent = "Adding " + m.title + "…";
+  try {
+    const r = await rpc("aw_add", { p_album: m, p_by: who || null });
+    await load(r.id);
+    const onDeck = deck.some(p => p.id === r.id);
+    $("msg").className = "ok"; $("msg").textContent = m.title + (onDeck ? " is on the overflow shelf. The wall is full, so drag it up to swap something out." : " is on the wall.");
+    b.querySelector("span").insertAdjacentHTML("beforeend", '<span class="tag">On the wall</span>');
+    const el = document.querySelector(`.t[data-pid="${r.id}"]`); if (el && window.innerWidth < 900) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    findSpotify(m.itunes_id).then(async url => { if (url) { try { await rpc("aw_update", { p_id: r.id, p_spotify_url: url, p_release_date: null }); await load(); } catch (e) {} } });
+  } catch (err) { b.disabled = false; $("msg").className = "err"; $("msg").textContent = err.message; }
+});
+
+// ---- drag and drop (pointer events, works with touch) ----
+let drag = null;
+const findAlbum = id => P.find(p => p.id === id);
+document.addEventListener("pointerdown", e => {
+  const t = e.target.closest(".t.filled"); if (!t || e.button > 0) return;
+  drag = { t, id: +t.dataset.pid, from: t.dataset.slot != null ? +t.dataset.slot : "deck", x: e.clientX, y: e.clientY, on: false };
+  if (EDIT) e.preventDefault();
+});
+document.addEventListener("pointermove", e => {
+  if (!drag || !EDIT) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+    drag.on = true;
+    const r = drag.t.getBoundingClientRect(), g = document.createElement("div");
+    g.id = "ghost"; g.style.width = r.width * 1.1 + "px"; g.style.height = r.height * 1.1 + "px"; g.innerHTML = drag.t.innerHTML;
+    document.body.appendChild(g); drag.t.classList.add("src");
+  }
+  const g = $("ghost"); g.style.left = e.clientX + "px"; g.style.top = e.clientY + "px";
+  document.querySelectorAll(".drop").forEach(x => x.classList.remove("drop"));
+  const tgt = target(e); if (tgt) tgt.classList.add("drop");
+});
+function target(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY); if (!el) return null;
+  return el.closest("#wall .t") || el.closest("#deck");
+}
+document.addEventListener("pointerup", async e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) openCard(d.id); return; }
+  $("ghost")?.remove(); d.t.classList.remove("src");
+  document.querySelectorAll(".drop").forEach(x => x.classList.remove("drop"));
+  const tgt = target(e); if (!tgt) return;
+  const p = findAlbum(d.id);
+  if (tgt.id === "deck") {
+    if (d.from === "deck") return;
+    slots[d.from] = null; deck.push(p); deck.sort(byDate);
+  } else {
+    const to = +tgt.dataset.slot; if (to === d.from) return;
+    const other = slots[to];
+    if (d.from === "deck") { deck = deck.filter(x => x.id !== p.id); if (other) { deck.push(other); deck.sort(byDate); } }
+    else slots[d.from] = other;
+    slots[to] = p;
+  }
+  await saveLayout();
+});
+document.addEventListener("pointercancel", () => { if (drag) { $("ghost")?.remove(); drag.t.classList.remove("src"); drag = null; } });
+
+async function saveLayout() {
+  W.auto_sort = false;
+  slots.forEach((p, i) => { if (p) p.pos = i; }); deck.forEach(p => p.pos = null);
+  draw();
+  try { await rpc("aw_set_layout", { p_layout: P.map(p => ({ id: p.id, pos: p.pos })) }); }
+  catch (err) { $("status").textContent = "Couldn't save that move: " + err.message; load(); }
+}
+$("autoBtn").addEventListener("click", async () => {
+  const b = $("autoBtn");
+  if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Tap again to re-sort (undoes your custom order)"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Sort by release date"; }, 4000); return; }
+  try { await rpc("aw_set_auto", {}); await load(); } catch (err) { $("status").textContent = err.message; }
+});
+
+// ---- settings ----
+function setupValues() {
+  const size = $("sSize").value === "custom" ? +$("sCustom").value : +$("sSize").value;
+  return { album_size: size, wall_w: +$("sWW").value, wall_h: +$("sWH").value, rows: Math.round(+$("sRows").value), row_pitch: +$("sPitch").value,
+    bottom_shelf: +$("sBottom").value, segments: Math.round(+$("sSegs").value), seg_len: +$("sSegLen").value, seg_gap: +$("sSegGap").value, gap: +$("sGap").value };
+}
+function preview() {
+  const c = setupValues();
+  if (!(c.album_size > 0 && c.wall_w > 0 && c.wall_h > 0 && c.rows > 0 && c.segments > 0 && c.seg_len > 0)) { $("preview").textContent = "Fill in every box."; return; }
+  const g = geo(c), over = Math.max(0, P.length - g.total);
+  $("preview").innerHTML = `<b>${g.per} per segment × ${g.n} segments × ${g.R} rows = ${g.total} albums.</b> Segments span ${ft(g.span)}, ${ft(g.mx)} margin each end. ${ft(g.slack)} of spare shelf per segment` +
+    (g.per ? `; ${ft(g.S + g.g - g.slack)} more length fits another album` : "") + `. Top of the top row: ${ft(g.topEdge)} off the floor.` +
+    (P.length ? ` ${Math.min(P.length, g.total)} of the ${P.length} albums fit` + (over ? `, ${over} go to the overflow shelf` : "") + "." : "") +
+    g.warn.map(t => `<br><span class="warn">${esc(t)}.</span>`).join("");
+}
+["sSize","sCustom","sWW","sWH","sRows","sPitch","sBottom","sSegs","sSegLen","sSegGap","sGap"].forEach(id => $(id).addEventListener("input", () => { $("customWrap").hidden = $("sSize").value !== "custom"; preview(); }));
+$("fillBtn").addEventListener("click", () => {
+  const c = setupValues();
+  const L = (c.wall_w - 4 - (c.segments - 1) * c.seg_gap) / c.segments;
+  if (L > 0) { $("sSegLen").value = Math.floor(L * 8) / 8; preview(); }
+});
+$("saveSet").addEventListener("click", async () => {
+  const c = setupValues();
+  if (!Object.values(c).every(v => Number.isFinite(v)) || !(c.album_size > 0 && c.rows > 0 && c.segments > 0)) { $("setMsg").textContent = "Fill in every box with a number."; return; }
+  try { await rpc("aw_set_size", { p_cfg: c }); $("setMsg").textContent = "Saved."; await load(); }
+  catch (err) { $("setMsg").textContent = err.message; }
+});
+
+// sheet yield for square pieces: best upright grid plus a rotated strip
+function yieldFor(pw, ph, sw, sh, k) {
+  const fit = (len, piece) => piece > 0 ? Math.max(0, Math.floor((len + k) / (piece + k))) : 0;
+  let best = 0;
+  for (const [a, b] of [[pw, ph], [ph, pw]]) {
+    const across = fit(sw, a);
+    for (let rows = 0; rows <= fit(sh, b); rows++) {
+      const rem = rows ? sh - rows * (b + k) : sh;
+      best = Math.max(best, across * rows + fit(sw, b) * fit(rem, a));
+    }
+  }
+  return best;
+}
+function drawYield() {
+  if (!W) return;
+  const sw = +$("kSW").value, sh = +$("kSH").value, k = +$("kK").value || 0;
+  const sizes = [12, 12.375, 12.5].includes(W.album_size) ? [12, 12.375, 12.5] : [12, 12.375, 12.5, W.album_size];
+  let h = `<table><tr><th>Size</th><th>Per sheet</th><th>On wall</th><th>Sheets</th></tr>`;
+  sizes.forEach(a => {
+    const per = yieldFor(a, a, sw, sh, k), n = geo({ ...W, album_size: a }).total, cur = a === W.album_size;
+    h += `<tr${cur ? ' style="color:var(--gold)"' : ""}><td>${ft(a)}</td><td>${per}</td><td>${n}</td><td>${n && per ? Math.ceil(n / per) : "?"}</td></tr>`;
+  });
+  $("yield").innerHTML = h + `</table><p class="small" style="margin:6px 0 0">Straight saw cuts with ${k} in kerf. Four across a ${ft(sw)} sheet needs pieces no bigger than ${(Math.floor((sw - 3 * k) / 4 * 1000) / 1000)} in, so even 12 in squares get 3 across unless the sheet runs a little oversize.</p>`;
+}
+["kSW","kSH","kK"].forEach(id => $(id).addEventListener("input", drawYield));
+if (params.get("cut") === "1") $("cutCard").hidden = false;
+
+// ---- share ----
+const base = location.origin + location.pathname + (SLUG !== "mattson" ? "?w=" + SLUG : "");
+async function copy(txt) { try { await navigator.clipboard.writeText(txt); $("cpMsg").textContent = "Copied: " + txt; } catch (e) { $("cpMsg").textContent = txt; } }
+$("cpEdit").addEventListener("click", () => copy(base + (base.includes("?") ? "&" : "?") + "k=" + KEY));
+$("cpView").addEventListener("click", () => copy(base));
+
+// ---- details sheet ----
+function closeCard() { $("sheet").hidden = true; document.body.style.overflow = ""; }
+$("sheet").addEventListener("click", e => { if (e.target.id === "sheet" || e.target.closest(".sx")) closeCard(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeCard(); });
+function openCard(pid) {
+  const p = findAlbum(pid); if (!p) return;
+  $("sheet").hidden = false; document.body.style.overflow = "hidden";
+  const si = slots.indexOf(p), where = si >= 0 ? (() => { const s = GEO.slot(si); return `Spot ${si + 1}: row ${s.r + 1}, segment ${s.j + 1}, position ${s.k + 1} (left edge ${ft(s.x)} from the wall's left, ledge at ${ft(s.h)})`; })() : "Overflow shelf";
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+  $("sheetBody").innerHTML = `<div class="sg">${p.art_url ? `<img src="${esc(art(p, 600))}" alt="${esc(p.title)} cover">` : "<div></div>"}<div>
+    <h3>${esc(p.title)} <span style="color:var(--mute)">${yr(p.release_date)}</span></h3>
+    <p class="by">${esc(p.artist)}</p>
+    <dl>${row("On the wall", esc(where))}${row("Added by", esc(p.added_by || ""))}${row("Released", esc(p.release_date || ""))}${row("Spotify", p.spotify_url ? "Exact album link" : "Search link (no exact album link yet)")}</dl>
+    <div class="row"><a class="btn spot" href="${esc(spotUrl(p))}" target="_blank" rel="noopener">Open in Spotify</a>
+    ${p.art_url ? `<a class="btn" href="${esc(art(p, 3000))}" target="_blank" rel="noopener">Full-size art</a>` : ""}
+    ${EDIT ? `<button class="btn del" id="rm" type="button">Remove</button>` : ""}</div>
+    ${EDIT ? `<div style="margin-top:16px"><label class="small">Spotify album link (in Spotify: Share, Copy link to album)</label>
+      <div class="edrow"><input id="eSpot" placeholder="https://open.spotify.com/album/…" value="${esc(p.spotify_url || "")}"><button class="btn" id="eFind" type="button">Find</button></div>
+      <label class="small" style="display:block;margin-top:10px">Release date (iTunes sometimes lists a remaster or reissue date)</label>
+      <div class="edrow"><input id="eDate" type="date" value="${esc(p.release_date || "")}"><button class="btn pri" id="eSave" type="button">Save</button></div>
+      <p class="small" id="eMsg" style="margin:6px 0 0"></p></div>` : ""}
+  </div></div>`;
+  if (!EDIT) return;
+  $("rm").onclick = async () => {
+    const b = $("rm"); if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Tap again to remove"; return; }
+    try { await rpc("aw_remove", { p_id: p.id }); closeCard(); await load(); } catch (err) { b.textContent = err.message; }
+  };
+  $("eFind").onclick = async () => {
+    $("eMsg").textContent = "Looking up the exact album link…";
+    const url = await findSpotify(p.itunes_id);
+    if (url) { $("eSpot").value = url; $("eMsg").textContent = "Found it. Tap Save to keep it."; } else $("eMsg").textContent = "No exact match found. Paste the link from Spotify instead.";
+  };
+  $("eSave").onclick = async () => {
+    const url = $("eSpot").value.trim().replace(/\?.*$/, "");
+    try { await rpc("aw_update", { p_id: p.id, p_spotify_url: url, p_release_date: $("eDate").value || null }); await load(); openCard(p.id); $("eMsg").textContent = "Saved."; }
+    catch (err) { $("eMsg").textContent = err.message; }
+  };
+}
+
+// ---- start ----
+(async () => {
+  if (KEY) {
+    const { data } = await sb.rpc("aw_check_key", { p_slug: SLUG, p_key: KEY });
+    EDIT = !!data;
+    if (!EDIT) { try { localStorage.removeItem(KEYSTORE); } catch (e) {} KEY = null; }
+  }
+  $("mode").textContent = EDIT ? "Edit mode" : "View only";
+  $("mode").classList.toggle("edit", EDIT);
+  ["addCard", "setCard", "shareCard"].forEach(id => $(id).hidden = !EDIT);
+  await load();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !drag) load(); });
+})();
+}
+</script>
+</body>
+</html>
