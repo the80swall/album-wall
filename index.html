@@ -550,7 +550,12 @@ $("res").addEventListener("click", async e => {
   try {
     const r = await rpc("aw_add", { p_album: m, p_by: who || null });
     await load(r.id);
-    const onDeck = deck.some(p => p.id === r.id);
+    let onDeck = deck.some(p => p.id === r.id);
+    if (onDeck && !W.auto_sort) {
+      // custom order: new albums come back with no spot, so put it in the first open spot
+      const open = slots.indexOf(null);
+      if (open >= 0) { const np = P.find(x => x.id === r.id); deck = deck.filter(x => x.id !== r.id); slots[open] = np; await saveLayout(); onDeck = false; }
+    }
     $("msg").className = "ok"; $("msg").textContent = m.title + (onDeck ? " is on the overflow shelf. The wall is full, so drag it up to swap something out." : " is on the wall.");
     b.querySelector("span").insertAdjacentHTML("beforeend", '<span class="tag">On the wall</span>');
     const el = document.querySelector(`.t[data-pid="${r.id}"]`); if (el && window.innerWidth < 900) el.scrollIntoView({ behavior: "smooth", block: "center" });
